@@ -63,6 +63,14 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
 .note{font-size:13px;color:var(--soft);margin:8px 0 0}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
+.c.tap{cursor:pointer;animation:wob 1.6s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.c.flip{animation:flip .45s ease-out}
+@keyframes flip{0%{transform:rotateY(90deg) scale(1.1)}100%{transform:rotateY(0) scale(1)}}
+.seat.won{border-color:#7ee2a2;box-shadow:0 0 18px #2fbf6a88}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:8;width:100%;height:100%}
+.banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);font:700 clamp(40px,14vw,84px) Kanit,sans-serif;color:var(--gold);text-shadow:0 4px 0 #7a1f2b,0 8px 24px #000a;opacity:0;pointer-events:none;z-index:9;white-space:nowrap;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .3s}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .hide{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -116,6 +124,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
   </section>
 </div>
 <div class="toast" id="toast"></div>
+<canvas id="fx"></canvas><div class="banner" id="banner"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -188,25 +197,31 @@ function render(){
   $('rstat').textContent=st==='playing'?'รอบที่ '+room.round+' กำลังเล่น':st==='result'?'จบรอบที่ '+room.round:'รอแจกไพ่';
   $('myRole').textContent=(isD?'คุณเป็นเจ้ามือ':'คุณ: '+(me.name||''))+(isD?'':' · วาง '+me.bet+' บาท');
   $('myNet').textContent=fmt(me.net);$('myNet').className='big '+cls(me.net);
-  const show=me.shown||(mine.length?mine:null);
-  $('myHand').innerHTML=st==='betting'?'<span class="lbl" style="align-self:center">รอเจ้ามือแจกไพ่…</span>':(mine.length?mine.map(c=>card(c,true)).join(''):'<span class="lbl" style="align-self:center">รอบนี้คุณไม่ได้ลง</span>');
-  $('myLabel').innerHTML=st==='result'&&me.hand_label?esc(me.hand_label)+(me.result?` <span class="${cls(me.delta)}">${fmt(me.delta)}</span>`:''):(st==='playing'&&mine.length?esc(pts(mine))+' แต้ม':'&nbsp;');
+  loadRev();
+  if(st==='result')mine.forEach((_,i)=>rev.add(i));
+  const allRev=mine.length>0&&mine.every((_,i)=>rev.has(i));
+  const pok=mine.length===2&&pts(mine)>=8;
+  $('myHand').innerHTML=st==='betting'?'<span class="lbl" style="align-self:center">รอเจ้ามือแจกไพ่…</span>':(mine.length&&me.in_round?mine.map((c,i)=>rev.has(i)?card(c,true).replace('class="c','class="c'+(justFlipped===i?' flip':'')):`<span class="c back big tap" data-flip="${i}" role="button" aria-label="แตะเพื่อเปิดไพ่"></span>`).join(''):'<span class="lbl" style="align-self:center">รอบนี้คุณไม่ได้ลง</span>');
+  justFlipped=-1;
+  $('myLabel').innerHTML=st==='result'&&me.hand_label?esc(me.hand_label)+(me.result?` <span class="${cls(me.delta)}">${fmt(me.delta)}</span>`:''):(st==='playing'&&allRev?(pok?'ป๊อก '+pts(mine)+'!':esc(pts(mine))+' แต้ม'):(st==='playing'&&mine.length?'แตะไพ่เพื่อลุ้น':'&nbsp;'));
   const canBet=!isD&&st!=='playing';
   $('betArea').classList.toggle('hide',!canBet);
   $('chips').innerHTML=BETS.map(b=>`<button class="chip ${me.bet===b?'on':''}" data-b="${b}">${b}</button>`).join('');
   let acts='',hint='';
   if(isD){
     if(st!=='playing'){acts=`<button class="gold" data-a="deal" ${others.length?'':'disabled'}>${st==='result'?'แจกรอบใหม่':'แจกไพ่'}</button>`;hint=others.length?'ลูกมือ '+others.length+' คน':'รอเพื่อนเข้าห้อง กด "ชวนเพื่อน"'}
-    else{acts=`<button data-a="ddraw" ${mine.length===2?'':'disabled'}>จั่ว แล้วเปิด</button><button class="gold" data-a="dstay">อยู่ แล้วเปิด</button>`;hint=waiting?'ยังรอลูกมือตัดสินใจ '+waiting+' คน (เปิดก่อน = ที่เหลืออยู่ 2 ใบ)':'ลูกมือตัดสินใจครบแล้ว'}
+    else if(!allRev){acts=`<button data-a="revall">เปิดทั้งหมด</button>`;hint='แตะไพ่ทีละใบเพื่อลุ้น'}
+    else{acts=pok?`<button class="gold" data-a="dstay">ป๊อก! อยู่ แล้วเปิด</button>`:`<button data-a="ddraw" ${mine.length===2?'':'disabled'}>จั่ว แล้วเปิด</button><button class="gold" data-a="dstay">อยู่ แล้วเปิด</button>`;hint=waiting?'ยังรอลูกมือตัดสินใจ '+waiting+' คน (เปิดก่อน = ที่เหลืออยู่ 2 ใบ)':'ลูกมือตัดสินใจครบแล้ว'}
   }else if(st==='playing'&&me.in_round){
-    if(!me.stood){acts=`<button class="gold" data-a="draw">จั่ว</button><button data-a="stay">อยู่</button>`;hint='ตัดสินใจเลย'}
-    else hint=me.shown?'ป๊อก! รอเจ้ามือเปิด':'รอเจ้ามือเปิดไพ่…';
+    if(!allRev){acts=`<button data-a="revall">เปิดทั้งหมด</button>`;hint=me.stood?'รอเจ้ามือเปิดไพ่… ลุ้นใบที่เหลือได้':'แตะไพ่ทีละใบเพื่อลุ้น'}
+    else if(!me.stood){acts=pok?`<button class="gold" data-a="stay">ป๊อก! อยู่</button>`:`<button class="gold" data-a="draw">จั่ว</button><button data-a="stay">อยู่</button>`;hint=pok?'ได้ป๊อก จั่วไม่ได้ กดอยู่เลย':'ตัดสินใจเลย'}
+    else hint=pok?'ป๊อก! รอเจ้ามือเปิด':'รอเจ้ามือเปิดไพ่…';
   }else if(st==='result')hint=me.result==='win'?'ชนะเจ้ามือ 🎉':me.result==='lose'?'แพ้เจ้ามือ':me.result==='draw'?'เสมอ':'';
   $('acts').innerHTML=acts;$('hint').textContent=hint;
   $('seats').innerHTML=[dealer,...others].filter(x=>x.id).map(p=>{
     const cards=p.shown?p.shown.map(c=>card(c)).join(''):(st!=='betting'&&p.in_round?Array.from({length:p.card_count},()=>card(null)).join(''):'');
-    const status=st==='playing'&&!p.is_dealer?(p.stood?(p.shown?'ป๊อก':'อยู่แล้ว'):'กำลังคิด…'):'';
-    return `<div class="seat ${p.is_dealer?'dealer':''} ${p.id===me.id?'self':''}">
+    const status=st==='playing'&&!p.is_dealer?(p.stood?'อยู่แล้ว':'กำลังคิด…'):'';
+    return `<div class="seat ${p.is_dealer?'dealer':''} ${p.id===me.id?'self':''} ${st==='result'&&p.delta>0?'won':''}">
       <div class="nm"><span>${esc(p.name)}${p.is_dealer?' 👑':''}</span><span class="${cls(p.net)}">${fmt(p.net)}</span></div>
       <div class="lbl">${p.is_dealer?'เจ้ามือ':'วาง '+p.bet+' บาท'} ${status?'· '+status:''}</div>
       <div class="hand" style="margin:6px 0">${cards}</div>
@@ -214,6 +229,27 @@ function render(){
       ${isD&&!p.is_dealer&&st!=='playing'?`<button class="x" data-kick="${p.id}">เอาออก</button>`:''}
     </div>`}).join('');
   if(tab==='stats')renderStats();
+  celebrate(me,st);
+}
+let rev=new Set(),revKey='',justFlipped=-1;
+function loadRev(){const k='pd-rev-'+ses.code+'-'+room.round;if(k===revKey)return;revKey=k;try{rev=new Set(JSON.parse(localStorage.getItem(k))||[])}catch(e){rev=new Set()}}
+function saveRev(){try{localStorage.setItem(revKey,JSON.stringify([...rev]))}catch(e){}}
+function afterReveal(){if(mine.length===2&&mine.every((_,i)=>rev.has(i))&&pts(mine)>=8){banner('ป๊อก '+pts(mine)+'!');confetti(90)}}
+$('myHand').onclick=e=>{const b=e.target.closest('[data-flip]');if(!b)return;const i=+b.dataset.flip;rev.add(i);justFlipped=i;saveRev();render();afterReveal()};
+let celebrated='';
+function celebrate(me,st){
+  if(st!=='result'||!me.id)return;const k=ses.code+'-'+room.round;if(celebrated===k)return;celebrated=k;
+  try{if(localStorage.getItem('pd-cel')===k)return;localStorage.setItem('pd-cel',k)}catch(e){}
+  if(me.delta>0){const deng=/เด้ง/.test(me.hand_label||'')&&!me.is_dealer;banner(deng?'เด้ง! '+fmt(me.delta):'ชนะ '+fmt(me.delta));confetti(deng?260:140)}
+  else{const w=players.filter(p=>p.delta>0&&!p.is_dealer&&/เด้ง/.test(p.hand_label||''));if(w.length)toast(w.map(p=>p.name).join(', ')+' ได้เด้ง! 🎉')}
+}
+function banner(t){const b=$('banner');b.textContent=t;b.classList.add('show');clearTimeout(banner.t);banner.t=setTimeout(()=>b.classList.remove('show'),1800)}
+function confetti(n){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx'),x=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight;
+  const col=['#f2c14e','#d63a3a','#2fbf6a','#ffffff','#4c9be8','#ff8fd1'];
+  const ps=Array.from({length:n},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*16-6,r:Math.random()*6+4,c:col[Math.random()*col.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  let t=0;(function f(){x.clearRect(0,0,W,H);for(const p of ps){p.vy+=.45;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()}if(++t<160)requestAnimationFrame(f);else x.clearRect(0,0,W,H)})();
 }
 function pts(cs){return cs.reduce((a,c)=>a+('A23456789'.indexOf(c[0])+1),0)%10}
 
@@ -235,6 +271,7 @@ function renderStats(){
 
 $('chips').onclick=async e=>{const b=e.target.closest('[data-b]');if(!b)return;if(await rpc('pd_set_bet',{p_token:ses.token,p_bet:+b.dataset.b}))refresh()};
 $('acts').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;let ok;
+  if(a==='revall'){mine.forEach((_,i)=>rev.add(i));saveRev();render();afterReveal();return}
   if(a==='deal')ok=await rpc('pd_deal',{p_token:ses.token});
   if(a==='draw'||a==='ddraw')ok=await rpc('pd_act',{p_token:ses.token,p_draw:true});
   if(a==='stay'||a==='dstay')ok=await rpc('pd_act',{p_token:ses.token,p_draw:false});
