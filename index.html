@@ -71,6 +71,10 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
 .c.flip{animation:flip .45s ease-out}
 @keyframes flip{0%{transform:rotateY(90deg) scale(1.1)}100%{transform:rotateY(0) scale(1)}}
 .seat.won{border-color:#7ee2a2;box-shadow:0 0 18px #2fbf6a88}
+.cd{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);width:min(56vw,230px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe08a,#f2c14e 55%,#b8860b);border:8px dashed #fff;box-shadow:0 12px 40px #000a;display:grid;place-content:center;text-align:center;color:#2a1d00;z-index:7;pointer-events:none}
+.cd b{font:700 clamp(64px,22vw,110px)/1 Kanit,sans-serif;display:block}
+.cd span{font:600 15px Sarabun,sans-serif}
+.cd.pulse b{animation:pop .4s ease-out}@keyframes pop{0%{transform:scale(1.5)}100%{transform:scale(1)}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:8;width:100%;height:100%}
 .banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);font:700 clamp(40px,14vw,84px) Kanit,sans-serif;color:var(--gold);text-shadow:0 4px 0 #7a1f2b,0 8px 24px #000a;opacity:0;pointer-events:none;z-index:9;white-space:nowrap;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .3s}
 .banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -127,7 +131,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
   </section>
 </div>
 <div class="toast" id="toast"></div>
-<canvas id="fx"></canvas><div class="banner" id="banner"></div>
+<div class="cd hide" id="cd"><b id="cdn">10</b><span>วางเงินให้ทัน!</span></div><canvas id="fx"></canvas><div class="banner" id="banner"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -198,14 +202,14 @@ function render(){
   const me=players.find(x=>x.id===ses.player_id)||{};const dealer=players.find(x=>x.is_dealer)||{};
   const isD=!!me.is_dealer,st=room.status,others=players.filter(x=>!x.is_dealer);
   const waiting=others.filter(x=>x.in_round&&!x.stood).length;
-  $('rstat').textContent=st==='playing'?'รอบที่ '+room.round+' กำลังเล่น':st==='result'?'จบรอบที่ '+room.round:'รอแจกไพ่';
+  $('rstat').textContent=st==='countdown'?'กำลังจะแจกไพ่':st==='playing'?'รอบที่ '+room.round+' กำลังเล่น':st==='result'?'จบรอบที่ '+room.round:'รอแจกไพ่';
   $('myRole').textContent=(isD?'คุณเป็นเจ้ามือ':'คุณ: '+(me.name||''))+(isD?'':' · วาง '+me.bet+' บาท');
   $('myNet').textContent=fmt(me.net);$('myNet').className='big '+cls(me.net);
   loadRev();
   if(st==='result')mine.forEach((_,i)=>rev.add(i));
   const allRev=mine.length>0&&mine.every((_,i)=>rev.has(i));
   const pok=mine.length===2&&pts(mine)>=8;
-  $('myHand').innerHTML=st==='betting'?'<span class="lbl" style="align-self:center">รอเจ้ามือแจกไพ่…</span>':(mine.length&&me.in_round?mine.map((c,i)=>rev.has(i)?card(c,true).replace('class="c','class="c'+(justFlipped===i?' flip':'')):`<span class="sq" data-flip="${i}" role="button" aria-label="รูดหรือแตะเพื่อเปิดไพ่">${card(c,true)}<span class="c back big cover"></span></span>`).join(''):'<span class="lbl" style="align-self:center">รอบนี้คุณไม่ได้ลง</span>');
+  $('myHand').innerHTML=st==='countdown'?'<span class="lbl" style="align-self:center">เตรียมตัว! กำลังจะแจกไพ่…</span>':st==='betting'?'<span class="lbl" style="align-self:center">รอเจ้ามือเริ่มรอบ…</span>':(mine.length&&me.in_round?mine.map((c,i)=>rev.has(i)?card(c,true).replace('class="c','class="c'+(justFlipped===i?' flip':'')):`<span class="sq" data-flip="${i}" role="button" aria-label="รูดหรือแตะเพื่อเปิดไพ่">${card(c,true)}<span class="c back big cover"></span></span>`).join(''):'<span class="lbl" style="align-self:center">รอบนี้คุณไม่ได้ลง</span>');
   justFlipped=-1;
   $('myLabel').innerHTML=st==='result'&&me.hand_label?esc(me.hand_label)+(me.result?` <span class="${cls(me.delta)}">${fmt(me.delta)}</span>`:''):(st==='playing'&&allRev?(pok?'ป๊อก '+pts(mine)+'!':esc(pts(mine))+' แต้ม'):(st==='playing'&&mine.length?'รูดไพ่เพื่อลุ้น':'&nbsp;'));
   const canBet=!isD&&st!=='playing';
@@ -213,7 +217,8 @@ function render(){
   $('chips').innerHTML=BETS.map(b=>`<button class="chip ${me.bet===b?'on':''}" data-b="${b}">${b}</button>`).join('');
   let acts='',hint='';
   if(isD){
-    if(st!=='playing'){acts=`<button class="gold" data-a="deal" ${others.length?'':'disabled'}>${st==='result'?'แจกรอบใหม่':'แจกไพ่'}</button>`;hint=others.length?'ลูกมือ '+others.length+' คน':'รอเพื่อนเข้าห้อง กด "ชวนเพื่อน"'}
+    if(st==='countdown'){acts=`<button class="gold" data-a="deal">แจกเลย ไม่ต้องรอ</button>`;hint='ทุกคนเห็นเวลานับถอยหลังพร้อมกัน'}
+    else if(st!=='playing'){acts=`<button class="gold" data-a="start" ${others.length?'':'disabled'}>${st==='result'?'เริ่มรอบต่อไป':'เริ่มรอบแรก'} (นับ 10 วิ)</button>`;hint=others.length?'ลูกมือ '+others.length+' คน · กดแล้วทุกคนมีเวลา 10 วินาทีเปลี่ยนเงินวาง':'รอเพื่อนเข้าห้อง กด "ชวนเพื่อน"'}
     else if(!allRev){acts=`<button data-a="revall">เปิดทั้งหมด</button>`;hint='รูดหรือแตะไพ่ทีละใบเพื่อลุ้น'}
     else{acts=pok?`<button class="gold" data-a="dstay">ป๊อก! อยู่ แล้วเปิด</button>`:`<button data-a="ddraw" ${mine.length===2?'':'disabled'}>จั่ว แล้วเปิด</button><button class="gold" data-a="dstay">อยู่ แล้วเปิด</button>`;hint=waiting?'ยังรอลูกมือตัดสินใจ '+waiting+' คน (เปิดก่อน = ที่เหลืออยู่ 2 ใบ)':'ลูกมือตัดสินใจครบแล้ว'}
   }else if(st==='playing'&&me.in_round){
@@ -235,7 +240,15 @@ function render(){
   if(tab==='stats')renderStats();
   celebrate(me,st);
 }
-let rev=new Set(),revKey='',justFlipped=-1;
+let rev=new Set(),revKey='',justFlipped=-1,off=0,dueCalled='',lastN=-1;
+(async()=>{try{const t0=Date.now();const {data}=await sb.rpc('pd_now');if(data)off=new Date(data).getTime()-(t0+Date.now())/2}catch(e){}})();
+setInterval(()=>{
+  const on=!!(ses&&room&&room.status==='countdown'&&room.deal_at);$('cd').classList.toggle('hide',!on||tab!=='play');if(!on){lastN=-1;return}
+  const left=Math.max(0,Math.ceil((new Date(room.deal_at).getTime()-(Date.now()+off))/1000));
+  if(left!==lastN){lastN=left;$('cdn').textContent=left;const c=$('cd');c.classList.remove('pulse');void c.offsetWidth;c.classList.add('pulse');try{if(left<=3&&left>0&&navigator.vibrate)navigator.vibrate(60)}catch(e){}}
+  const k=ses.code+'-'+room.deal_at;
+  if(left<=0&&dueCalled!==k){dueCalled=k;setTimeout(async()=>{try{await sb.rpc('pd_deal_due',{p_token:ses.token})}catch(e){}refresh()},Math.random()*400)}
+},200);
 function loadRev(){const k='pd-rev-'+ses.code+'-'+room.round;if(k===revKey)return;revKey=k;try{rev=new Set(JSON.parse(localStorage.getItem(k))||[])}catch(e){rev=new Set()}}
 function saveRev(){try{localStorage.setItem(revKey,JSON.stringify([...rev]))}catch(e){}}
 function afterReveal(){if(mine.length===2&&mine.every((_,i)=>rev.has(i))&&pts(mine)>=8){banner('ป๊อก '+pts(mine)+'!');confetti(90)}}
@@ -283,6 +296,7 @@ $('chips').onclick=async e=>{const b=e.target.closest('[data-b]');if(!b)return;i
 $('acts').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;let ok;
   if(a==='revall'){mine.forEach((_,i)=>rev.add(i));saveRev();render();afterReveal();return}
   if(a==='deal')ok=await rpc('pd_deal',{p_token:ses.token});
+  if(a==='start')ok=await rpc('pd_start',{p_token:ses.token,p_secs:10});
   if(a==='draw'||a==='ddraw')ok=await rpc('pd_act',{p_token:ses.token,p_draw:true});
   if(a==='stay'||a==='dstay')ok=await rpc('pd_act',{p_token:ses.token,p_draw:false});
   if(ok)refresh()};
