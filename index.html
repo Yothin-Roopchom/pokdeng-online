@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ป๊อกเด้งออนไลน์</title>
-<meta name="theme-color" content="#0f5132">
+<meta name="theme-color" content="#0d4a2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ป๊อกเด้ง">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -309,6 +316,7 @@ $('acts').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!
 $('seats').onclick=async e=>{const b=e.target.closest('[data-kick]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ยืนยันเอาออก';return}if(await rpc('pd_kick',{p_token:ses.token,p_player:b.dataset.kick}))refresh()};
 
 if(ses&&(!qp||qp===ses.code))start();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
 </body>
