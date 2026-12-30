@@ -148,11 +148,6 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
     <div id="tstats" class="hide">
       <div class="card2"><div class="sw" style="justify-content:flex-start"><span class="lbl">สีพื้นโต๊ะ (เฉพาะเครื่องนี้)</span><button data-felt="green" style="background:#13623d" aria-label="เขียว"></button><button data-felt="red" style="background:#8f1d2b" aria-label="แดง"></button><button data-felt="blue" style="background:#1c4f94" aria-label="น้ำเงิน"></button></div></div>
       <div class="card2">
-        <h3>เจ้ามือ vs ลูกมือ</h3>
-        <div class="bars" id="vsBars"></div>
-        <p class="note" id="vsNote"></p>
-      </div>
-      <div class="card2">
         <h3>รายคน</h3>
         <div class="scroll"><table id="stTable"></table></div>
       </div>
@@ -323,8 +318,6 @@ function renderStats(){
   const pct=x=>Math.round(x*100/N);
   const dRounds=hist.filter(h=>h.is_dealer),dr=dRounds.length||1;
   const dPlus=dRounds.filter(h=>h.delta>0).length;
-  $('vsBars').innerHTML=[['เจ้ามือชนะ',W,'#f2c14e'],['ลูกมือชนะ',L,'#2fbf6a'],['เสมอ',D,'#9aa']].map(([t,v,c])=>`<div class="bar"><span>${t}</span><span class="track"><i style="width:${pct(v)}%;background:${c}"></i></span><b>${rows.length?pct(v)+'%':'–'}</b></div>`).join('');
-  $('vsNote').textContent=rows.length?`นับจาก ${rows.length} มือ (${dRounds.length} รอบ) · เจ้ามือได้กำไร ${dPlus} จาก ${dRounds.length} รอบ (${Math.round(dPlus*100/dr)}%)`:'ยังไม่มีรอบที่จบ';
   const by={};for(const h of hist){const k=h.player_id;(by[k]=by[k]||{name:h.name,d:h.is_dealer,n:0,w:0,l:0,x:0,net:0,pok:0});const s=by[k];s.n++;s.net+=h.delta;if(h.result==='win')s.w++;else if(h.result==='lose')s.l++;else s.x++;if((h.label||'').startsWith('ป๊อก'))s.pok++}
   const list=Object.values(by).sort((a,b)=>b.d-a.d||b.net-a.net);
   $('stTable').innerHTML='<tr><th>ชื่อ</th><th>มือ</th><th>ชนะ</th><th>แพ้</th><th>เสมอ</th><th>ป๊อก</th><th>สุทธิ</th></tr>'+(list.length?list.map(s=>`<tr><td>${esc(s.name)}${s.d?' 👑':''}</td><td>${s.n}</td><td>${s.w}</td><td>${s.l}</td><td>${s.x}</td><td>${s.pok}</td><td class="${cls(s.net)}">${fmt(s.net)}</td></tr>`).join(''):'<tr><td colspan="7">ยังไม่มีข้อมูล</td></tr>');
