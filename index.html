@@ -93,6 +93,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
 .banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);font:700 clamp(40px,14vw,84px) Kanit,sans-serif;color:var(--gold);text-shadow:0 4px 0 #7a1f2b,0 8px 24px #000a;opacity:0;pointer-events:none;z-index:9;white-space:nowrap;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .3s}
 .banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .hide{display:none!important}
+.rtxt{font-size:15px;margin:4px 0 12px;line-height:1.6}#rules h3{font-size:17px;color:var(--gold);margin-top:6px}.rtab{margin:4px 0 12px}.rtab td{white-space:normal}.rtab td:last-child{white-space:nowrap;color:var(--gold);font-weight:600}
 .emobar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;max-width:calc(100vw - 12px);overflow-x:auto;background:#000000aa;border-radius:99px;padding:5px 8px;z-index:6;box-shadow:0 4px 14px #0006}
 .emobar button{flex:none;background:transparent;min-height:40px;width:37px;padding:0;font-size:24px;border-radius:50%}
 .emobar button:active{transform:scale(1.25)}
@@ -145,6 +146,7 @@ html[data-cloth=thai] body::after{box-shadow:inset 0 0 0 5px rgba(0,0,0,.3),inse
     <div class="fan"><span class="c big" style="--r:-12deg;--y:6px">A<span class="s">♠</span></span><span class="c big r" style="--r:0deg;--y:0">9<span class="s">♥</span></span><span class="c big" style="--r:12deg;--y:6px">K<span class="s">♣</span></span></div>
     <h1>ป๊อกเด้ง</h1>
     <div class="lbl" style="color:#d8eee2">เล่นกับเพื่อนผ่านมือถือ · สูงสุด 10 คน · วาง 5–60 บาท</div>
+    <button class="ghost" data-rules="1" style="margin:auto;min-height:40px">📖 กติกาป๊อกเด้ง</button>
     <div class="box" id="pastBox" style="display:none"><div class="lbl" style="text-align:left">ห้องที่เคยเล่น</div><div class="past" id="past"></div></div>
     <div class="box">
       <input id="name" placeholder="ชื่อของคุณ" maxlength="20" autocomplete="nickname">
@@ -175,6 +177,7 @@ html[data-cloth=thai] body::after{box-shadow:inset 0 0 0 5px rgba(0,0,0,.3),inse
     </div>
 
     <div id="tstats" class="hide">
+      <button class="ghost" data-rules="1" style="width:100%;margin-top:4px">📖 กติกาป๊อกเด้ง</button>
       <div class="card2 hide" id="feltBox"><div class="sw" style="justify-content:flex-start"><span class="lbl">สีพื้นโต๊ะ (เจ้ามือเลือก ทุกคนเห็นสีเดียวกัน)</span><button data-felt="green" style="background:#13623d" aria-label="เขียว"></button><button data-felt="red" style="background:#8f1d2b" aria-label="แดง"></button><button data-felt="blue" style="background:#1c4f94" aria-label="น้ำเงิน"></button></div><div class="lbl" style="margin-top:10px">ลายผ้า</div><div class="cl"><button data-cloth="felt">สักหลาด</button><button data-cloth="thai">ลายไทยขอบทอง</button><button data-cloth="quilt">ตารางเพชร</button><button data-cloth="suits">ลายดอกไพ่</button><button data-cloth="casino">โต๊ะคาสิโน</button></div></div>
       <div class="card2 hide" id="roomBox"><h3>จัดการห้อง</h3><p class="note" style="margin-top:4px">กดได้ตอนจบรอบ · ปิดห้อง = เล่นต่อไม่ได้ แต่ทุกคนยังดูประวัติได้ · ลบถาวร = ลบประวัติทั้งหมด กู้คืนไม่ได้</p><div class="row" style="margin-top:10px"><button class="ghost" id="closeRoom">ปิดห้อง</button><button class="redb" id="delRoom">ลบห้องถาวร</button></div></div>
       <div class="card2">
@@ -195,6 +198,24 @@ html[data-cloth=thai] body::after{box-shadow:inset 0 0 0 5px rgba(0,0,0,.3),inse
   <div class="card2"><h3>ประวัติทุกรอบ</h3><label class="chk"><input type="checkbox" id="vOnlyMe"> แสดงเฉพาะของฉัน</label><div id="vList"></div></div>
 </section>
 <div class="emobar hide" id="emobar"><button data-emo="😂">😂</button><button data-emo="😍">😍</button><button data-emo="😭">😭</button><button data-emo="😡">😡</button><button data-emo="😱">😱</button><button data-emo="👏">👏</button><button data-emo="🤑">🤑</button><button data-emo="💸">💸</button><button data-emo="🙏">🙏</button></div>
+<div id="rules" class="hide" style="position:fixed;inset:0;z-index:10;background:#000000b0;display:grid;place-items:center;padding:14px" role="dialog" aria-label="กติกา">
+  <div style="background:var(--felt2);border:2px solid var(--gold);border-radius:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:18px 18px 10px">
+    <div class="top"><h2 style="font-size:24px">📖 กติกาป๊อกเด้ง</h2><button class="ghost" id="rulesClose" style="flex:0 0 auto">ปิด</button></div>
+    <h3 style="margin-top:14px">นับแต้ม</h3>
+    <p class="rtxt">A = 1 · ไพ่ 2–9 นับตามหน้าไพ่ · 10, J, Q, K = 0<br>รวมแต้มแล้วดูแค่<b>หลักหน่วย</b> เช่น 7 + 8 = 15 ได้ 5 แต้ม · 9 สูงสุด</p>
+    <h3>ป๊อก</h3>
+    <p class="rtxt">ได้ 8 หรือ 9 แต้มจากไพ่ 2 ใบแรก = <b>ป๊อก</b> ป๊อก 9 ชนะป๊อก 8 · ได้ป๊อกแล้ว<b>จั่วเพิ่มไม่ได้</b></p>
+    <h3>ลำดับการเล่น</h3>
+    <p class="rtxt">1. ลูกมือเลือกเงินวาง 5–60 บาท<br>2. เจ้ามือกดเริ่มรอบ นับถอยหลัง 10 วิ แล้วแจกคนละ 2 ใบ<br>3. ลูกมือรูดลุ้นไพ่ แล้วเลือก<b>จั่ว</b> (เพิ่ม 1 ใบ) หรือ<b>อยู่</b><br>4. เจ้ามือเลือกจั่วหรืออยู่ แล้ว<b>เปิดไพ่</b>เทียบกับลูกมือทีละคน</p>
+    <h3>ไพ่พิเศษ (เรียงจากแรงสุด)</h3>
+    <table class="rtab"><tr><td>ป๊อก 9 / ป๊อก 8</td><td>ชนะทุกอย่าง</td></tr><tr><td>ตอง (3 ใบเลขเดียวกัน)</td><td>5 เด้ง</td></tr><tr><td>สเตรทฟลัช (เรียง + ดอกเดียวกัน)</td><td>5 เด้ง</td></tr><tr><td>เรียง เช่น 4-5-6, Q-K-A</td><td>3 เด้ง</td></tr><tr><td>เซียน (J Q K ล้วน 3 ใบ)</td><td>3 เด้ง</td></tr><tr><td>แต้มธรรมดา</td><td>เทียบแต้ม</td></tr></table>
+    <h3>เด้ง (ตัวคูณเงิน)</h3>
+    <table class="rtab"><tr><td>2 ใบ ดอกเดียวกัน หรือเป็นคู่</td><td>×2</td></tr><tr><td>3 ใบ ดอกเดียวกัน</td><td>×3</td></tr><tr><td>เรียง / เซียน</td><td>×3</td></tr><tr><td>ตอง / สเตรทฟลัช</td><td>×5</td></tr></table>
+    <h3>จ่ายเงิน</h3>
+    <p class="rtxt">ลูกมือชนะ: ได้ <b>เงินวาง × เด้งของลูกมือ</b><br>เจ้ามือชนะ: ลูกมือเสีย <b>เงินวาง × เด้งของเจ้ามือ</b><br>แต้มเท่ากัน: เสมอ ไม่มีใครเสีย</p>
+    <p class="note" style="margin:10px 0">ระบบคิดแต้ม เด้ง และเงินให้อัตโนมัติ · สับไพ่แบบสุ่มทุกรอบ</p>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <div class="cd hide" id="cd"><b id="cdn">10</b><span>วางเงินให้ทัน!</span></div><canvas id="fx"></canvas><div class="banner" id="banner"></div>
 
@@ -308,7 +329,7 @@ function render(){
       <div class="lbl">${p.is_dealer?'เจ้ามือ':'วาง '+p.bet+' บาท'} ${status?'· '+status:''}</div>
       <div class="hand" style="margin:6px 0">${cards}</div>
       ${st==='result'&&p.hand_label?`<div class="res">${esc(p.hand_label)} <span class="${cls(p.delta)}">${fmt(p.delta)}</span></div>`:''}
-      ${isD&&!p.is_dealer&&st!=='playing'?`<button class="x" data-kick="${p.id}">เอาออก</button>`:''}
+      ${isD&&!p.is_dealer&&st!=='playing'&&st!=='countdown'?`<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="x" data-dealer="${p.id}">👑 ให้เป็นเจ้ามือ</button><button class="x" data-kick="${p.id}">เอาออก</button></div>`:''}
     </div>`}).join('');
   if(tab==='stats')renderStats();
   celebrate(me,st);
@@ -371,7 +392,8 @@ $('acts').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!
   if(a==='draw'||a==='ddraw')ok=await rpc('pd_act',{p_token:ses.token,p_draw:true});
   if(a==='stay'||a==='dstay')ok=await rpc('pd_act',{p_token:ses.token,p_draw:false});
   if(ok)refresh()};
-$('seats').onclick=async e=>{const b=e.target.closest('[data-kick]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ยืนยันเอาออก';return}if(await rpc('pd_kick',{p_token:ses.token,p_player:b.dataset.kick}))refresh()};
+$('seats').onclick=async e=>{const dd=e.target.closest('[data-dealer]');if(dd){if(!dd.dataset.sure){dd.dataset.sure=1;dd.textContent='ยืนยันยกเจ้ามือ';return}if(await rpc('pd_transfer_dealer',{p_token:ses.token,p_player:dd.dataset.dealer})){toast('ยกตำแหน่งเจ้ามือแล้ว');refresh()}return}
+  const b=e.target.closest('[data-kick]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ยืนยันเอาออก';return}if(await rpc('pd_kick',{p_token:ses.token,p_player:b.dataset.kick}))refresh()};
 
 let hMore=20;
 function mini(cs){return (cs||[]).map(c=>`<i class="${'HD'.includes(c[1])?'r':''}">${c[0]==='T'?'10':esc(c[0])}${SUIT[c[1]]||''}</i>`).join('')}
@@ -457,6 +479,9 @@ function showEmo(p){if(!p||!EMOS.includes(p.e))return;const d=document.createEle
 $('emobar').onclick=e=>{const b=e.target.closest('[data-emo]');if(!b||!chan||!ses)return;const now=Date.now();if(now-lastEmo<900)return;lastEmo=now;const me=players.find(x=>x.id===ses.player_id)||{};
   chan.send({type:'broadcast',event:'emo',payload:{e:b.dataset.emo,n:me.name||''}})};
 new MutationObserver(()=>$('emobar').classList.toggle('hide',$('game').classList.contains('hide'))).observe($('game'),{attributes:true,attributeFilter:['class']});
+document.addEventListener('click',e=>{if(e.target.closest('[data-rules]'))$('rules').classList.remove('hide')});
+$('rulesClose').onclick=()=>$('rules').classList.add('hide');
+$('rules').onclick=e=>{if(e.target.id==='rules')$('rules').classList.add('hide')};
 renderPast();
 if(ses)rememberRoom(ses.code,ses.player_id);
 if(ses&&(!qp||qp===ses.code))start();
