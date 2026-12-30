@@ -93,8 +93,8 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
 .banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);font:700 clamp(40px,14vw,84px) Kanit,sans-serif;color:var(--gold);text-shadow:0 4px 0 #7a1f2b,0 8px 24px #000a;opacity:0;pointer-events:none;z-index:9;white-space:nowrap;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .3s}
 .banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .hide{display:none!important}
-.emobar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;background:#000000aa;border-radius:99px;padding:5px 8px;z-index:6;box-shadow:0 4px 14px #0006}
-.emobar button{background:transparent;min-height:42px;width:42px;padding:0;font-size:26px;border-radius:50%}
+.emobar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;max-width:calc(100vw - 12px);overflow-x:auto;background:#000000aa;border-radius:99px;padding:5px 8px;z-index:6;box-shadow:0 4px 14px #0006}
+.emobar button{flex:none;background:transparent;min-height:40px;width:37px;padding:0;font-size:24px;border-radius:50%}
 .emobar button:active{transform:scale(1.25)}
 .emo{position:fixed;z-index:8;pointer-events:none;text-align:center;animation:emo 2.2s ease-out forwards}
 .emo b{display:block;font-size:84px;line-height:1;filter:drop-shadow(0 6px 10px #0007)}
@@ -194,7 +194,7 @@ html[data-cloth=thai] body::after{box-shadow:inset 0 0 0 5px rgba(0,0,0,.3),inse
   <div class="card2"><h3>สรุปยอด</h3><div class="scroll"><table id="vSum"></table></div></div>
   <div class="card2"><h3>ประวัติทุกรอบ</h3><label class="chk"><input type="checkbox" id="vOnlyMe"> แสดงเฉพาะของฉัน</label><div id="vList"></div></div>
 </section>
-<div class="emobar hide" id="emobar"><button data-emo="😂">😂</button><button data-emo="😍">😍</button><button data-emo="😭">😭</button><button data-emo="😡">😡</button><button data-emo="😱">😱</button><button data-emo="👏">👏</button></div>
+<div class="emobar hide" id="emobar"><button data-emo="😂">😂</button><button data-emo="😍">😍</button><button data-emo="😭">😭</button><button data-emo="😡">😡</button><button data-emo="😱">😱</button><button data-emo="👏">👏</button><button data-emo="🤑">🤑</button><button data-emo="💸">💸</button><button data-emo="🙏">🙏</button></div>
 <div class="toast" id="toast"></div>
 <div class="cd hide" id="cd"><b id="cdn">10</b><span>วางเงินให้ทัน!</span></div><canvas id="fx"></canvas><div class="banner" id="banner"></div>
 
@@ -451,7 +451,7 @@ sndUI();
 function sure(b,txt,orig){if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=txt;setTimeout(()=>{delete b.dataset.sure;b.textContent=orig},3000);return false}
 $('closeRoom').onclick=async()=>{if(!sure($('closeRoom'),'กดอีกครั้งเพื่อปิด','ปิดห้อง'))return;if(await rpc('pd_close_room',{p_token:ses.token}))refresh()};
 $('delRoom').onclick=async()=>{if(!sure($('delRoom'),'ลบทั้งหมด? กดอีกครั้ง','ลบห้องถาวร'))return;const c=ses.code;if(await rpc('pd_delete_room',{p_token:ses.token})){try{let L=JSON.parse(localStorage.getItem('pd-rooms')||'[]').filter(x=>x.code!==c);localStorage.setItem('pd-rooms',JSON.stringify(L));localStorage.removeItem('pd-ses')}catch(e){}ses=null;if(chan)sb.removeChannel(chan);setFelt('green');setCloth('felt');$('game').classList.add('hide');$('home').classList.remove('hide');history.replaceState(null,'',location.pathname);renderPast();toast('ลบห้อง '+c+' แล้ว')}};
-const EMOS=['😂','😍','😭','😡','😱','👏'];let lastEmo=0;
+const EMOS=['😂','😍','😭','😡','😱','👏','🤑','💸','🙏'];let lastEmo=0;
 function showEmo(p){if(!p||!EMOS.includes(p.e))return;const d=document.createElement('div');d.className='emo';const b=document.createElement('b');b.textContent=p.e;const n=document.createElement('span');n.textContent=String(p.n||'').slice(0,20);d.append(b,n);
   d.style.left=(10+Math.random()*60)+'vw';d.style.top=(30+Math.random()*30)+'vh';document.body.appendChild(d);setTimeout(()=>d.remove(),2300)}
 $('emobar').onclick=e=>{const b=e.target.closest('[data-emo]');if(!b||!chan||!ses)return;const now=Date.now();if(now-lastEmo<900)return;lastEmo=now;const me=players.find(x=>x.id===ses.player_id)||{};
