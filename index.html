@@ -42,7 +42,9 @@ input{font:600 18px Sarabun,sans-serif;min-height:48px;border-radius:14px;border
 .chip{width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;font:700 16px Kanit,sans-serif;background:#fff;border:5px dashed #c33}
 .chip.on{background:var(--gold);border-color:#fff;transform:scale(1.08)}
 .acts{display:flex;gap:10px;margin-top:12px}.acts button{flex:1;min-height:56px;font-size:18px}
-.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;margin-top:12px}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.seat.dealer{grid-column:1/-1}
+@media(max-width:420px){.top .ghost{min-height:38px;padding:0 10px;font-size:14px;white-space:nowrap}.seat{padding:8px}.seat .c{width:34px;height:50px;font-size:13px;padding:3px}.seat .c .s{font-size:15px}.nm{font-size:15px}.seat .lbl,.res{font-size:12px}.seat .hand{gap:4px}}
 .seat{background:#00000030;border-radius:16px;padding:10px;border:2px solid transparent}
 .seat.dealer{border-color:var(--gold);background:#2a1d0055}
 .seat.self{box-shadow:inset 0 0 0 2px #ffffff66}
