@@ -168,6 +168,7 @@ html[data-cloth=thai] body::after{box-shadow:inset 0 0 0 5px rgba(0,0,0,.3),inse
 
     <div id="tstats" class="hide">
       <div class="card2 hide" id="feltBox"><div class="sw" style="justify-content:flex-start"><span class="lbl">สีพื้นโต๊ะ (เจ้ามือเลือก ทุกคนเห็นสีเดียวกัน)</span><button data-felt="green" style="background:#13623d" aria-label="เขียว"></button><button data-felt="red" style="background:#8f1d2b" aria-label="แดง"></button><button data-felt="blue" style="background:#1c4f94" aria-label="น้ำเงิน"></button></div><div class="lbl" style="margin-top:10px">ลายผ้า</div><div class="cl"><button data-cloth="felt">สักหลาด</button><button data-cloth="thai">ลายไทยขอบทอง</button><button data-cloth="quilt">ตารางเพชร</button><button data-cloth="suits">ลายดอกไพ่</button><button data-cloth="casino">โต๊ะคาสิโน</button></div></div>
+      <div class="card2 hide" id="roomBox"><h3>จัดการห้อง</h3><p class="note" style="margin-top:4px">กดได้ตอนจบรอบ · ปิดห้อง = เล่นต่อไม่ได้ แต่ทุกคนยังดูประวัติได้ · ลบถาวร = ลบประวัติทั้งหมด กู้คืนไม่ได้</p><div class="row" style="margin-top:10px"><button class="ghost" id="closeRoom">ปิดห้อง</button><button class="redb" id="delRoom">ลบห้องถาวร</button></div></div>
       <div class="card2">
         <h3>รายคน</h3>
         <div class="scroll"><table id="stTable"></table></div>
@@ -237,7 +238,8 @@ async function refresh(){
     sb.from('pd_players').select('*').eq('room',ses.code).order('seat'),
     sb.from('pd_history').select('*').eq('room',ses.code).order('id'),
     sb.rpc('pd_my_cards',{p_token:ses.token})]);
-  if(!r.data||(p.data&&!p.data.some(x=>x.id===ses.player_id))){toast('ห้องนี้ไม่มีคุณแล้ว');try{localStorage.removeItem('pd-ses')}catch(e){}ses=null;$('game').classList.add('hide');$('home').classList.remove('hide');return}
+  if(r.data&&r.data.status==='closed'){const c=ses.code;toast('ห้องนี้ปิดแล้ว ดูประวัติย้อนหลังได้');try{localStorage.removeItem('pd-ses')}catch(e){}ses=null;if(chan)sb.removeChannel(chan);setFelt('green');setCloth('felt');openViewer(c);return}
+  if(!r.data||(p.data&&!p.data.some(x=>x.id===ses.player_id))){toast(r.data?'ห้องนี้ไม่มีคุณแล้ว':'ห้องนี้ถูกลบแล้ว');setFelt('green');setCloth('felt');try{localStorage.removeItem('pd-ses')}catch(e){}ses=null;$('game').classList.add('hide');$('home').classList.remove('hide');return}
   if(room&&r.data.status==='playing'&&r.data.round!==room.round)sfx('deal');
   room=r.data;players=p.data||[];hist=h.data||[];mine=m.data||[];render();
 }
@@ -261,7 +263,7 @@ function render(){
   if(drag){clearTimeout(render.t);render.t=setTimeout(render,300);return}
   const me=players.find(x=>x.id===ses.player_id)||{};const dealer=players.find(x=>x.is_dealer)||{};
   const isD=!!me.is_dealer,st=room.status,others=players.filter(x=>!x.is_dealer);
-  $('feltBox').classList.toggle('hide',!isD);
+  $('feltBox').classList.toggle('hide',!isD);$('roomBox').classList.toggle('hide',!isD);
   const waiting=others.filter(x=>x.in_round&&!x.stood).length;
   $('rstat').textContent=st==='countdown'?'กำลังจะแจกไพ่':st==='playing'?'รอบที่ '+room.round+' กำลังเล่น':st==='result'?'จบรอบที่ '+room.round:'รอแจกไพ่';
   $('myRole').textContent=(isD?'คุณเป็นเจ้ามือ':'คุณ: '+(me.name||''))+(isD?'':' · วาง '+me.bet+' บาท');
@@ -436,6 +438,9 @@ $('snd').onclick=()=>{AU.on=!AU.on;try{localStorage.setItem('pd-snd',AU.on?'1':'
 document.addEventListener('pointerdown',()=>{if(AU.on&&!AU.bgm){auInit();AU.ctx&&AU.ctx.resume();bgmStart()}},{once:false});
 document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;document.hidden?AU.ctx.suspend():(AU.on&&AU.ctx.resume())});
 sndUI();
+function sure(b,txt,orig){if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=txt;setTimeout(()=>{delete b.dataset.sure;b.textContent=orig},3000);return false}
+$('closeRoom').onclick=async()=>{if(!sure($('closeRoom'),'กดอีกครั้งเพื่อปิด','ปิดห้อง'))return;if(await rpc('pd_close_room',{p_token:ses.token}))refresh()};
+$('delRoom').onclick=async()=>{if(!sure($('delRoom'),'ลบทั้งหมด? กดอีกครั้ง','ลบห้องถาวร'))return;const c=ses.code;if(await rpc('pd_delete_room',{p_token:ses.token})){try{let L=JSON.parse(localStorage.getItem('pd-rooms')||'[]').filter(x=>x.code!==c);localStorage.setItem('pd-rooms',JSON.stringify(L));localStorage.removeItem('pd-ses')}catch(e){}ses=null;if(chan)sb.removeChannel(chan);setFelt('green');setCloth('felt');$('game').classList.add('hide');$('home').classList.remove('hide');history.replaceState(null,'',location.pathname);renderPast();toast('ลบห้อง '+c+' แล้ว')}};
 renderPast();
 if(ses)rememberRoom(ses.code,ses.player_id);
 if(ses&&(!qp||qp===ses.code))start();
