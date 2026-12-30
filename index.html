@@ -102,6 +102,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
       <input id="phone" placeholder="เบอร์โทร 10 หลัก (ใช้กลับเข้าบัญชีเดิม)" inputmode="tel" maxlength="12" autocomplete="tel">
       <div class="lbl" style="margin-top:-4px">เบอร์ใช้ยืนยันว่าเป็นคุณเท่านั้น คนอื่นในห้องไม่เห็น</div>
       <button class="gold" id="create">สร้างห้อง (เป็นเจ้ามือ)</button>
+      <button class="ghost hide" id="install">📲 ติดตั้งเป็นแอปบนมือถือ</button>
       <div class="row"><input id="joinCode" placeholder="รหัสห้อง 4 หลัก" inputmode="numeric" maxlength="4"><button id="join" style="flex:0 0 auto">เข้าห้อง</button></div>
     </div>
   </section>
@@ -316,6 +317,9 @@ $('acts').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!
 $('seats').onclick=async e=>{const b=e.target.closest('[data-kick]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ยืนยันเอาออก';return}if(await rpc('pd_kick',{p_token:ses.token,p_player:b.dataset.kick}))refresh()};
 
 if(ses&&(!qp||qp===ses.code))start();
+let dip=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('install').classList.remove('hide')});
+$('install').onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(e){}dip=null;$('install').classList.add('hide')};
+window.addEventListener('appinstalled',()=>{$('install').classList.add('hide');toast('ติดตั้งแล้ว เปิดจากหน้าจอหลักได้เลย')});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
