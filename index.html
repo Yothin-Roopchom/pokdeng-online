@@ -327,7 +327,7 @@ function renderStats(){
   $('vsNote').textContent=rows.length?`นับจาก ${rows.length} มือ (${dRounds.length} รอบ) · เจ้ามือได้กำไร ${dPlus} จาก ${dRounds.length} รอบ (${Math.round(dPlus*100/dr)}%)`:'ยังไม่มีรอบที่จบ';
   const by={};for(const h of hist){const k=h.player_id;(by[k]=by[k]||{name:h.name,d:h.is_dealer,n:0,w:0,l:0,x:0,net:0,pok:0});const s=by[k];s.n++;s.net+=h.delta;if(h.result==='win')s.w++;else if(h.result==='lose')s.l++;else s.x++;if((h.label||'').startsWith('ป๊อก'))s.pok++}
   const list=Object.values(by).sort((a,b)=>b.d-a.d||b.net-a.net);
-  $('stTable').innerHTML='<tr><th>ชื่อ</th><th>มือ</th><th>ชนะ</th><th>แพ้</th><th>เสมอ</th><th>%ชนะ</th><th>ป๊อก</th><th>สุทธิ</th></tr>'+(list.length?list.map(s=>`<tr><td>${esc(s.name)}${s.d?' 👑':''}</td><td>${s.n}</td><td>${s.w}</td><td>${s.l}</td><td>${s.x}</td><td>${Math.round(s.w*100/(s.n||1))}%</td><td>${s.pok}</td><td class="${cls(s.net)}">${fmt(s.net)}</td></tr>`).join(''):'<tr><td colspan="8">ยังไม่มีข้อมูล</td></tr>');
+  $('stTable').innerHTML='<tr><th>ชื่อ</th><th>มือ</th><th>ชนะ</th><th>แพ้</th><th>เสมอ</th><th>ป๊อก</th><th>สุทธิ</th></tr>'+(list.length?list.map(s=>`<tr><td>${esc(s.name)}${s.d?' 👑':''}</td><td>${s.n}</td><td>${s.w}</td><td>${s.l}</td><td>${s.x}</td><td>${s.pok}</td><td class="${cls(s.net)}">${fmt(s.net)}</td></tr>`).join(''):'<tr><td colspan="7">ยังไม่มีข้อมูล</td></tr>');
   const rounds=[...new Set(hist.map(h=>h.round))].reverse().slice(0,15);
   const names=[...new Map(hist.map(h=>[h.player_id,h.name])).entries()];
   $('hList').innerHTML=roundsHTML(hist,ses.player_id,$('onlyMe').checked,hMore);
@@ -374,7 +374,7 @@ async function openViewer(code){
 function renderViewer(){
   const by={};for(const h of vH){(by[h.player_id]=by[h.player_id]||{name:h.name,d:h.is_dealer,n:0,w:0,net:0});const s=by[h.player_id];s.n++;s.net+=h.delta;if(h.result==='win')s.w++}
   const list=Object.entries(by).sort((a,b)=>b[1].d-a[1].d||b[1].net-a[1].net);
-  $('vSum').innerHTML='<tr><th>ชื่อ</th><th>มือ</th><th>%ชนะ</th><th>สุทธิ</th></tr>'+list.map(([id,s])=>`<tr style="${id===vMe?'background:#ffffff10':''}"><td>${esc(s.name)}${s.d?' 👑':''}</td><td>${s.n}</td><td>${Math.round(s.w*100/(s.n||1))}%</td><td class="${cls(s.net)}">${fmt(s.net)}</td></tr>`).join('');
+  $('vSum').innerHTML='<tr><th>ชื่อ</th><th>มือ</th><th>ชนะ</th><th>สุทธิ</th></tr>'+list.map(([id,s])=>`<tr style="${id===vMe?'background:#ffffff10':''}"><td>${esc(s.name)}${s.d?' 👑':''}</td><td>${s.n}</td><td>${s.w}</td><td class="${cls(s.net)}">${fmt(s.net)}</td></tr>`).join('');
   $('vList').innerHTML=roundsHTML(vH,vMe,$('vOnlyMe').checked,vMore);
 }
 $('vOnlyMe').onchange=renderViewer;
