@@ -115,7 +115,6 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
     <div class="fan"><span class="c big" style="--r:-12deg;--y:6px">A<span class="s">♠</span></span><span class="c big r" style="--r:0deg;--y:0">9<span class="s">♥</span></span><span class="c big" style="--r:12deg;--y:6px">K<span class="s">♣</span></span></div>
     <h1>ป๊อกเด้ง</h1>
     <div class="lbl" style="color:#d8eee2">เล่นกับเพื่อนผ่านมือถือ · สูงสุด 10 คน · วาง 5–60 บาท</div>
-    <div class="sw" aria-label="สีพื้นโต๊ะ"><span class="lbl">สีโต๊ะ</span><button data-felt="green" style="background:#13623d" aria-label="เขียว"></button><button data-felt="red" style="background:#8f1d2b" aria-label="แดง"></button><button data-felt="blue" style="background:#1c4f94" aria-label="น้ำเงิน"></button></div>
     <div class="box" id="pastBox" style="display:none"><div class="lbl" style="text-align:left">ห้องที่เคยเล่น</div><div class="past" id="past"></div></div>
     <div class="box">
       <input id="name" placeholder="ชื่อของคุณ" maxlength="20" autocomplete="nickname">
@@ -146,7 +145,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
     </div>
 
     <div id="tstats" class="hide">
-      <div class="card2"><div class="sw" style="justify-content:flex-start"><span class="lbl">สีพื้นโต๊ะ (เฉพาะเครื่องนี้)</span><button data-felt="green" style="background:#13623d" aria-label="เขียว"></button><button data-felt="red" style="background:#8f1d2b" aria-label="แดง"></button><button data-felt="blue" style="background:#1c4f94" aria-label="น้ำเงิน"></button></div></div>
+      <div class="card2 hide" id="feltBox"><div class="sw" style="justify-content:flex-start"><span class="lbl">สีพื้นโต๊ะ (เจ้ามือเลือก ทุกคนเห็นสีเดียวกัน)</span><button data-felt="green" style="background:#13623d" aria-label="เขียว"></button><button data-felt="red" style="background:#8f1d2b" aria-label="แดง"></button><button data-felt="blue" style="background:#1c4f94" aria-label="น้ำเงิน"></button></div></div>
       <div class="card2">
         <h3>รายคน</h3>
         <div class="scroll"><table id="stTable"></table></div>
@@ -202,7 +201,7 @@ const phoneOk=p=>{if(!/^0\d{9}$/.test(p)){toast('ใส่เบอร์โท�
 $('create').onclick=async()=>{const n=saveName(),p=getPhone();if(!n){toast('ใส่ชื่อก่อน');$('name').focus();return}if(!phoneOk(p))return;enter(await rpc('pd_create_room2',{p_name:n,p_phone:p}))};
 $('join').onclick=async()=>{const n=saveName(),c=$('joinCode').value.trim();if(!n){toast('ใส่ชื่อก่อน');$('name').focus();return}if(c.length!==4){toast('รหัสห้องต้องมี 4 หลัก');return}if(!phoneOk(getPhone()))return;enter(await rpc('pd_join2',{p_code:c,p_name:n,p_phone:getPhone()}))};
 $('leave').onclick=()=>{if(!$('leave').dataset.sure){$('leave').dataset.sure=1;$('leave').textContent='ออกจริง? (กลับมาด้วยเบอร์เดิม)';setTimeout(()=>{delete $('leave').dataset.sure;$('leave').textContent='ออก'},2500);return}
-  try{localStorage.removeItem('pd-ses')}catch(e){}ses=null;if(chan)sb.removeChannel(chan);history.replaceState(null,'',location.pathname);$('game').classList.add('hide');$('home').classList.remove('hide')};
+  try{localStorage.removeItem('pd-ses')}catch(e){}ses=null;if(chan)sb.removeChannel(chan);history.replaceState(null,'',location.pathname);$('game').classList.add('hide');$('home').classList.remove('hide');setFelt('green')};
 $('share').onclick=async()=>{const url=location.origin+location.pathname+'?r='+ses.code,t='มาเล่นป๊อกเด้ง ห้อง '+ses.code+'\n'+url;
   try{if(navigator.share){await navigator.share({text:t});return}}catch(e){}
   try{await navigator.clipboard.writeText(t);toast('คัดลอกลิงก์แล้ว ส่งใน LINE ได้เลย')}catch(e){toast('รหัสห้อง '+ses.code)}};
@@ -234,9 +233,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()}
 
 function render(){
   if(!room)return;
+  if(room.felt&&document.documentElement.dataset.felt!==room.felt)setFelt(room.felt);
   if(drag){clearTimeout(render.t);render.t=setTimeout(render,300);return}
   const me=players.find(x=>x.id===ses.player_id)||{};const dealer=players.find(x=>x.is_dealer)||{};
   const isD=!!me.is_dealer,st=room.status,others=players.filter(x=>!x.is_dealer);
+  $('feltBox').classList.toggle('hide',!isD);
   const waiting=others.filter(x=>x.in_round&&!x.stood).length;
   $('rstat').textContent=st==='countdown'?'กำลังจะแจกไพ่':st==='playing'?'รอบที่ '+room.round+' กำลังเล่น':st==='result'?'จบรอบที่ '+room.round:'รอแจกไพ่';
   $('myRole').textContent=(isD?'คุณเป็นเจ้ามือ':'คุณ: '+(me.name||''))+(isD?'':' · วาง '+me.bet+' บาท');
@@ -374,9 +375,9 @@ $('vOnlyMe').onchange=renderViewer;
 $('vList').onclick=e=>{if(e.target.closest('[data-more]')){vMore+=20;renderViewer()}};
 $('vback').onclick=()=>{$('viewer').classList.add('hide');$('home').classList.remove('hide')};
 const FELT={green:'#0d4a2e',red:'#5c111b',blue:'#0f2e5c'};
-function setFelt(f){if(!FELT[f])f='green';document.documentElement.dataset.felt=f;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=FELT[f]);document.querySelectorAll('[data-felt]').forEach(b=>b.classList.toggle('on',b.dataset.felt===f));try{localStorage.setItem('pd-felt',f)}catch(e){}}
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-felt]');if(b)setFelt(b.dataset.felt)});
-try{setFelt(localStorage.getItem('pd-felt')||'green')}catch(e){setFelt('green')}
+function setFelt(f){if(!FELT[f])f='green';document.documentElement.dataset.felt=f;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=FELT[f]);document.querySelectorAll('[data-felt]').forEach(b=>b.classList.toggle('on',b.dataset.felt===f));}
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-felt]');if(!b||!ses)return;setFelt(b.dataset.felt);if(await rpc('pd_set_felt',{p_token:ses.token,p_felt:b.dataset.felt}))refresh()});
+setFelt('green');
 renderPast();
 if(ses)rememberRoom(ses.code,ses.player_id);
 if(ses&&(!qp||qp===ses.code))start();
