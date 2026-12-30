@@ -16,6 +16,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0d4a2e;--felt:#13623d;--felt2:#0a3a24;--ink:#14221b;--card:#fffdf6;--soft:#9fc7b1;--gold:#f2c14e;--red:#d63a3a;--win:#2fbf6a;--line:#ffffff22}
+html[data-felt=red]{--bg:#5c111b;--felt:#8f1d2b;--felt2:#3b0a12;--soft:#e7b3b9}
+html[data-felt=blue]{--bg:#0f2e5c;--felt:#1c4f94;--felt2:#0a1c3b;--soft:#a9c3e8}
+.sw{display:flex;gap:10px;justify-content:center;align-items:center}
+.sw button{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;border:3px solid #ffffff55}
+.sw button.on{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:radial-gradient(120% 80% at 50% 0%,var(--felt),var(--bg) 60%,var(--felt2));color:#fff;font:16px/1.5 Sarabun,system-ui,sans-serif;min-height:100%;overflow-x:clip}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -110,6 +115,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
     <div class="fan"><span class="c big" style="--r:-12deg;--y:6px">A<span class="s">♠</span></span><span class="c big r" style="--r:0deg;--y:0">9<span class="s">♥</span></span><span class="c big" style="--r:12deg;--y:6px">K<span class="s">♣</span></span></div>
     <h1>ป๊อกเด้ง</h1>
     <div class="lbl" style="color:#d8eee2">เล่นกับเพื่อนผ่านมือถือ · สูงสุด 10 คน · วาง 5–60 บาท</div>
+    <div class="sw" aria-label="สีพื้นโต๊ะ"><span class="lbl">สีโต๊ะ</span><button data-felt="green" style="background:#13623d" aria-label="เขียว"></button><button data-felt="red" style="background:#8f1d2b" aria-label="แดง"></button><button data-felt="blue" style="background:#1c4f94" aria-label="น้ำเงิน"></button></div>
     <div class="box" id="pastBox" style="display:none"><div class="lbl" style="text-align:left">ห้องที่เคยเล่น</div><div class="past" id="past"></div></div>
     <div class="box">
       <input id="name" placeholder="ชื่อของคุณ" maxlength="20" autocomplete="nickname">
@@ -140,6 +146,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
     </div>
 
     <div id="tstats" class="hide">
+      <div class="card2"><div class="sw" style="justify-content:flex-start"><span class="lbl">สีพื้นโต๊ะ (เฉพาะเครื่องนี้)</span><button data-felt="green" style="background:#13623d" aria-label="เขียว"></button><button data-felt="red" style="background:#8f1d2b" aria-label="แดง"></button><button data-felt="blue" style="background:#1c4f94" aria-label="น้ำเงิน"></button></div></div>
       <div class="card2">
         <h3>เจ้ามือ vs ลูกมือ</h3>
         <div class="bars" id="vsBars"></div>
@@ -373,6 +380,10 @@ function renderViewer(){
 $('vOnlyMe').onchange=renderViewer;
 $('vList').onclick=e=>{if(e.target.closest('[data-more]')){vMore+=20;renderViewer()}};
 $('vback').onclick=()=>{$('viewer').classList.add('hide');$('home').classList.remove('hide')};
+const FELT={green:'#0d4a2e',red:'#5c111b',blue:'#0f2e5c'};
+function setFelt(f){if(!FELT[f])f='green';document.documentElement.dataset.felt=f;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=FELT[f]);document.querySelectorAll('[data-felt]').forEach(b=>b.classList.toggle('on',b.dataset.felt===f));try{localStorage.setItem('pd-felt',f)}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-felt]');if(b)setFelt(b.dataset.felt)});
+try{setFelt(localStorage.getItem('pd-felt')||'green')}catch(e){setFelt('green')}
 renderPast();
 if(ses)rememberRoom(ses.code,ses.player_id);
 if(ses&&(!qp||qp===ses.code))start();
