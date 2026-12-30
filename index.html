@@ -88,6 +88,19 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
 .banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);font:700 clamp(40px,14vw,84px) Kanit,sans-serif;color:var(--gold);text-shadow:0 4px 0 #7a1f2b,0 8px 24px #000a;opacity:0;pointer-events:none;z-index:9;white-space:nowrap;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .3s}
 .banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .hide{display:none!important}
+.rd{background:#00000030;border-radius:14px;padding:10px;margin-top:8px}
+.rd h4{margin:0 0 6px;font:600 15px Kanit,sans-serif;display:flex;justify-content:space-between;gap:8px}
+.rd h4 span{color:var(--soft);font:400 12px Sarabun,sans-serif}
+.rl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line);font-size:14px}
+.rl.mine{background:#ffffff10;border-radius:8px;padding-inline:6px}
+.rl .mc{display:flex;gap:2px}.rl .mc i{font-style:normal;background:var(--card);color:#1b1b1b;border-radius:4px;padding:0 3px;font:700 12px/18px Kanit,sans-serif}.rl .mc i.r{color:var(--red)}
+.rl .lb{color:var(--soft);font-size:12px;white-space:nowrap}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--soft);margin-top:6px}
+.chk input{width:20px;min-height:20px;height:20px}
+.past{display:grid;gap:6px;text-align:left}
+.past .it{display:flex;gap:8px;align-items:center;background:#00000030;border-radius:12px;padding:8px 10px}
+.past .it b{font:700 18px Kanit,sans-serif;letter-spacing:.05em}.past .it div{flex:1;font-size:13px;color:var(--soft)}
+.past .it button{min-height:36px;padding:0 10px;font-size:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -97,6 +110,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
     <div class="fan"><span class="c big" style="--r:-12deg;--y:6px">A<span class="s">♠</span></span><span class="c big r" style="--r:0deg;--y:0">9<span class="s">♥</span></span><span class="c big" style="--r:12deg;--y:6px">K<span class="s">♣</span></span></div>
     <h1>ป๊อกเด้ง</h1>
     <div class="lbl" style="color:#d8eee2">เล่นกับเพื่อนผ่านมือถือ · สูงสุด 10 คน · วาง 5–60 บาท</div>
+    <div class="box" id="pastBox" style="display:none"><div class="lbl" style="text-align:left">ห้องที่เคยเล่น</div><div class="past" id="past"></div></div>
     <div class="box">
       <input id="name" placeholder="ชื่อของคุณ" maxlength="20" autocomplete="nickname">
       <input id="phone" placeholder="เบอร์โทร 10 หลัก (ใช้กลับเข้าบัญชีเดิม)" inputmode="tel" maxlength="12" autocomplete="tel">
@@ -136,12 +150,18 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
         <div class="scroll"><table id="stTable"></table></div>
       </div>
       <div class="card2">
-        <h3>ประวัติรอบล่าสุด</h3>
-        <div class="scroll"><table id="hTable"></table></div>
+        <h3>ประวัติทุกรอบ</h3>
+        <label class="chk"><input type="checkbox" id="onlyMe"> แสดงเฉพาะของฉัน</label>
+        <div id="hList"></div>
       </div>
     </div>
   </section>
 </div>
+<section id="viewer" class="hide wrap" style="padding-top:0">
+  <div class="top"><div><span class="lbl">ประวัติห้อง</span> <span class="code" id="vcode"></span> <span class="tag" id="vstat"></span></div><button class="ghost" id="vback" style="flex:0 0 auto">กลับ</button></div>
+  <div class="card2"><h3>สรุปยอด</h3><div class="scroll"><table id="vSum"></table></div></div>
+  <div class="card2"><h3>ประวัติทุกรอบ</h3><label class="chk"><input type="checkbox" id="vOnlyMe"> แสดงเฉพาะของฉัน</label><div id="vList"></div></div>
+</section>
 <div class="toast" id="toast"></div>
 <div class="cd hide" id="cd"><b id="cdn">10</b><span>วางเงินให้ทัน!</span></div><canvas id="fx"></canvas><div class="banner" id="banner"></div>
 
@@ -173,7 +193,7 @@ async function rpc(fn,args){
 function getPhone(){const p=$('phone').value.replace(/\D/g,'');try{localStorage.setItem('pd-phone',p)}catch(e){}return p}
 function saveName(){const n=$('name').value.trim();try{localStorage.setItem('pd-name',n)}catch(e){}return n}
 async function enter(res){
-  if(!res)return;if(res.rejoined)setTimeout(()=>toast('กลับเข้าบัญชีเดิมแล้ว ยอดเงินยังอยู่ครบ'),300);ses=res;try{localStorage.setItem('pd-ses',JSON.stringify(ses))}catch(e){}
+  if(!res)return;if(res.rejoined)setTimeout(()=>toast('กลับเข้าบัญชีเดิมแล้ว ยอดเงินยังอยู่ครบ'),300);ses=res;try{localStorage.setItem('pd-ses',JSON.stringify(ses))}catch(e){}rememberRoom(res.code,res.player_id);
   history.replaceState(null,'','?r='+ses.code);start();
 }
 const phoneOk=p=>{if(!/^0\d{9}$/.test(p)){toast('ใส่เบอร์โทร 10 หลัก');$('phone').focus();return false}return true};
@@ -303,7 +323,7 @@ function renderStats(){
   $('stTable').innerHTML='<tr><th>ชื่อ</th><th>มือ</th><th>ชนะ</th><th>แพ้</th><th>เสมอ</th><th>%ชนะ</th><th>ป๊อก</th><th>สุทธิ</th></tr>'+(list.length?list.map(s=>`<tr><td>${esc(s.name)}${s.d?' 👑':''}</td><td>${s.n}</td><td>${s.w}</td><td>${s.l}</td><td>${s.x}</td><td>${Math.round(s.w*100/(s.n||1))}%</td><td>${s.pok}</td><td class="${cls(s.net)}">${fmt(s.net)}</td></tr>`).join(''):'<tr><td colspan="8">ยังไม่มีข้อมูล</td></tr>');
   const rounds=[...new Set(hist.map(h=>h.round))].reverse().slice(0,15);
   const names=[...new Map(hist.map(h=>[h.player_id,h.name])).entries()];
-  $('hTable').innerHTML=rounds.length?'<tr><th>รอบ</th>'+names.map(([,n])=>`<th>${esc(n)}</th>`).join('')+'</tr>'+rounds.map(r=>'<tr><td>'+r+'</td>'+names.map(([id])=>{const h=hist.find(x=>x.round===r&&x.player_id===id);return `<td class="${cls(h?.delta)}">${h?fmt(h.delta):'–'}</td>`}).join('')+'</tr>').join(''):'<tr><td>ยังไม่มีรอบที่จบ</td></tr>';
+  $('hList').innerHTML=roundsHTML(hist,ses.player_id,$('onlyMe').checked,hMore);
 }
 
 $('chips').onclick=async e=>{const b=e.target.closest('[data-b]');if(!b)return;if(await rpc('pd_set_bet',{p_token:ses.token,p_bet:+b.dataset.b}))refresh()};
@@ -316,6 +336,45 @@ $('acts').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!
   if(ok)refresh()};
 $('seats').onclick=async e=>{const b=e.target.closest('[data-kick]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ยืนยันเอาออก';return}if(await rpc('pd_kick',{p_token:ses.token,p_player:b.dataset.kick}))refresh()};
 
+let hMore=20;
+function mini(cs){return (cs||[]).map(c=>`<i class="${'HD'.includes(c[1])?'r':''}">${c[0]==='T'?'10':esc(c[0])}${SUIT[c[1]]||''}</i>`).join('')}
+function roundsHTML(H,myId,only,limit){
+  const rounds=[...new Set(H.map(h=>h.round))].sort((a,b)=>b-a);
+  let rs=only?rounds.filter(r=>H.some(h=>h.round===r&&h.player_id===myId)):rounds;
+  if(!rs.length)return '<p class="note">ยังไม่มีรอบที่จบ</p>';
+  const more=rs.length>limit;rs=rs.slice(0,limit);
+  return rs.map(r=>{const rows=H.filter(h=>h.round===r).sort((a,b)=>b.is_dealer-a.is_dealer);const t=new Date(rows[0].created_at);
+    return `<div class="rd"><h4>รอบที่ ${r}<span>${t.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></h4>${rows.filter(h=>!only||h.is_dealer||h.player_id===myId).map(h=>`<div class="rl ${h.player_id===myId?'mine':''}"><div><div>${esc(h.name)}${h.is_dealer?' 👑':h.bet?` <span class="lb">วาง ${h.bet}</span>`:''}</div><div class="mc">${mini(h.cards)}</div></div><span class="lb">${esc(h.label||'')}</span><b class="${cls(h.delta)}">${fmt(h.delta)}</b></div>`).join('')}</div>`}).join('')+(more?`<button class="ghost" data-more="1" style="width:100%;margin-top:8px">ดูรอบก่อนหน้า</button>`:'');
+}
+$('onlyMe').onchange=()=>renderStats();
+$('hList').onclick=e=>{if(e.target.closest('[data-more]')){hMore+=20;renderStats()}};
+function rememberRoom(code,pid){try{let L=JSON.parse(localStorage.getItem('pd-rooms')||'[]').filter(x=>x.code!==code);L.unshift({code,pid,t:Date.now()});localStorage.setItem('pd-rooms',JSON.stringify(L.slice(0,15)))}catch(e){}renderPast()}
+function renderPast(){let L=[];try{L=JSON.parse(localStorage.getItem('pd-rooms')||'[]')}catch(e){}
+  $('pastBox').style.display=L.length?'':'none';
+  $('past').innerHTML=L.map(x=>`<div class="it"><b>${esc(x.code)}</b><div>${new Date(x.t).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</div><button class="ghost" data-view="${esc(x.code)}">ประวัติ</button><button data-rejoin="${esc(x.code)}">เข้าห้อง</button></div>`).join('')}
+$('past').onclick=e=>{const v=e.target.closest('[data-view]'),j=e.target.closest('[data-rejoin]');
+  if(j){$('joinCode').value=j.dataset.rejoin;$('join').click()}
+  if(v)openViewer(v.dataset.view)};
+let vH=[],vMe=null,vMore=20;
+async function openViewer(code){
+  let L=[];try{L=JSON.parse(localStorage.getItem('pd-rooms')||'[]')}catch(e){}vMe=(L.find(x=>x.code===code)||{}).pid;vMore=20;
+  const [r,h]=await Promise.all([sb.from('pd_rooms').select('status,round').eq('code',code).maybeSingle(),sb.from('pd_history').select('*').eq('room',code).order('id')]);
+  vH=h.data||[];
+  if(!r.data&&!vH.length){toast('ห้องนี้ถูกลบแล้ว ไม่มีประวัติเหลือ');return}
+  $('vcode').textContent=code;$('vstat').textContent=!r.data?'ถูกลบแล้ว':r.data.status==='closed'?'ปิดแล้ว':'ยังเปิดอยู่';
+  $('home').classList.add('hide');$('game').classList.add('hide');$('viewer').classList.remove('hide');renderViewer();
+}
+function renderViewer(){
+  const by={};for(const h of vH){(by[h.player_id]=by[h.player_id]||{name:h.name,d:h.is_dealer,n:0,w:0,net:0});const s=by[h.player_id];s.n++;s.net+=h.delta;if(h.result==='win')s.w++}
+  const list=Object.entries(by).sort((a,b)=>b[1].d-a[1].d||b[1].net-a[1].net);
+  $('vSum').innerHTML='<tr><th>ชื่อ</th><th>มือ</th><th>%ชนะ</th><th>สุทธิ</th></tr>'+list.map(([id,s])=>`<tr style="${id===vMe?'background:#ffffff10':''}"><td>${esc(s.name)}${s.d?' 👑':''}</td><td>${s.n}</td><td>${Math.round(s.w*100/(s.n||1))}%</td><td class="${cls(s.net)}">${fmt(s.net)}</td></tr>`).join('');
+  $('vList').innerHTML=roundsHTML(vH,vMe,$('vOnlyMe').checked,vMore);
+}
+$('vOnlyMe').onchange=renderViewer;
+$('vList').onclick=e=>{if(e.target.closest('[data-more]')){vMore+=20;renderViewer()}};
+$('vback').onclick=()=>{$('viewer').classList.add('hide');$('home').classList.remove('hide')};
+renderPast();
+if(ses)rememberRoom(ses.code,ses.player_id);
 if(ses&&(!qp||qp===ses.code))start();
 let dip=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('install').classList.remove('hide')});
 $('install').onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(e){}dip=null;$('install').classList.add('hide')};
