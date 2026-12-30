@@ -89,7 +89,7 @@ th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:6
     <h1>ป๊อกเด้ง</h1>
     <div class="lbl" style="color:#d8eee2">เล่นกับเพื่อนผ่านมือถือ · สูงสุด 10 คน · วาง 5–60 บาท</div>
     <div class="box">
-      <input id="name" placeholder="ชื่อของคุณ" maxlength="20" autocomplete="nickname">
+      <input id="name" placeholder="ชื่อของคุณ (กลับเข้าห้องให้ใช้ชื่อเดิม)" maxlength="20" autocomplete="nickname">
       <button class="gold" id="create">สร้างห้อง (เป็นเจ้ามือ)</button>
       <div class="row"><input id="joinCode" placeholder="รหัสห้อง 4 หลัก" inputmode="numeric" maxlength="4"><button id="join" style="flex:0 0 auto">เข้าห้อง</button></div>
     </div>
@@ -160,12 +160,12 @@ async function rpc(fn,args){
 }
 function saveName(){const n=$('name').value.trim();try{localStorage.setItem('pd-name',n)}catch(e){}return n}
 async function enter(res){
-  if(!res)return;ses=res;try{localStorage.setItem('pd-ses',JSON.stringify(ses))}catch(e){}
+  if(!res)return;if(res.rejoined)setTimeout(()=>toast('กลับเข้าห้องในชื่อเดิมแล้ว ยอดเงินยังอยู่ครบ'),300);ses=res;try{localStorage.setItem('pd-ses',JSON.stringify(ses))}catch(e){}
   history.replaceState(null,'','?r='+ses.code);start();
 }
 $('create').onclick=async()=>{const n=saveName();if(!n){toast('ใส่ชื่อก่อน');$('name').focus();return}enter(await rpc('pd_create_room',{p_name:n}))};
 $('join').onclick=async()=>{const n=saveName(),c=$('joinCode').value.trim();if(!n){toast('ใส่ชื่อก่อน');$('name').focus();return}if(c.length!==4){toast('รหัสห้องต้องมี 4 หลัก');return}enter(await rpc('pd_join',{p_code:c,p_name:n}))};
-$('leave').onclick=()=>{if(!$('leave').dataset.sure){$('leave').dataset.sure=1;$('leave').textContent='ออกจริง?';setTimeout(()=>{delete $('leave').dataset.sure;$('leave').textContent='ออก'},2500);return}
+$('leave').onclick=()=>{if(!$('leave').dataset.sure){$('leave').dataset.sure=1;$('leave').textContent='ออกจริง? (กลับมาใช้ชื่อเดิมได้)';setTimeout(()=>{delete $('leave').dataset.sure;$('leave').textContent='ออก'},2500);return}
   try{localStorage.removeItem('pd-ses')}catch(e){}ses=null;if(chan)sb.removeChannel(chan);history.replaceState(null,'',location.pathname);$('game').classList.add('hide');$('home').classList.remove('hide')};
 $('share').onclick=async()=>{const url=location.origin+location.pathname+'?r='+ses.code,t='มาเล่นป๊อกเด้ง ห้อง '+ses.code+'\n'+url;
   try{if(navigator.share){await navigator.share({text:t});return}}catch(e){}
